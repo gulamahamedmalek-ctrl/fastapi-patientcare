@@ -1,0 +1,62 @@
+{
+    "P1001": {
+        "id": "P1001",
+        "name": "Laptop",
+        "price": 55000,
+        "in_stock": true
+    },
+    "P1002": {
+        "id": "P1002",
+        "name": "Mouse",
+        "price": 800,
+        "in_stock": true
+    },
+    "P1003": {
+        "id": "P1003",
+        "name": "Keyboard",
+        "price": 1200,
+        "in_stock": true
+    },
+    "P1004": {
+        "id": "P1004",
+        "name": "Monitor",
+        "price": 8500,
+        "in_stock": false
+    },
+    "P1005": {
+        "id": "P1005",
+        "name": "Printer",
+        "price": 9500,
+        "in_stock": true
+    },
+    "P1006": {
+        "id": "P1006",
+        "name": "Headphones",
+        "price": 2500,
+        "in_stock": true
+    },
+    "P1007": {
+        "id": "P1007",
+        "name": "Webcam",
+        "price": 3200,
+        "in_stock": false
+    },
+    "P1008": {
+        "id": "P1008",
+        "name": "USB Cable",
+        "price": 300,
+        "in_stock": true
+    },
+    "P1009": {
+        "id": "P1009",
+        "name": "External Hard Drive",
+        "price": 4500,
+        "in_stock": true
+    },
+    "P1010": {
+        "id": "P1010",
+        "name": "Router",
+        "price": 1800,
+        "in_stock": false
+    }
+}

@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | Patient System</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Create Account</h1>
+        <p style="text-align: center; color: var(--text-secondary); margin-bottom: 2rem;">
+            Join us to manage your patients efficiently
+        </p>
+
+        <form id="registerForm">
+            <!-- Step 1: Basic Information -->
+            <div id="step1">
+                <div class="form-group">
+                    <label for="name" class="form-label">Full Name</label>
+                    <input type="text" id="name" name="name" placeholder="Enter your full name" required class="form-input">
+                    <div class="input-feedback" id="nameFeedback"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="mobile" class="form-label">Mobile Number</label>
+                    <input type="text" id="mobile" name="mobile" placeholder="Enter your mobile number" required class="form-input">
+                    <div class="input-feedback" id="mobileFeedback"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="email" class="form-label">Email Address</label>
+                    <input type="email" id="email" name="email" placeholder="Enter your email" required class="form-input">
+                    <div class="input-feedback" id="emailFeedback"></div>
+                </div>
+
+                <button type="button" class="btn" id="verifyEmailBtn" style="width: 100%; margin-top: 1rem;">
+                    <span class="btn-text">Verify Email</span>
+                </button>
+            </div>
+
+            <!-- Step 2: Email Verification -->
+            <div id="step2" class="hidden">
+                <div class="form-group">
+                    <label class="form-label">Email Verification</label>
+                    <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+                        Enter the 6-digit OTP sent to <strong id="verifyEmailText"></strong>
+                    </p>
+                    <div class="otp-container">
+                        <input type="text" id="otp1" class="otp-input" maxlength="1" required>
+                        <input type="text" id="otp2" class="otp-input" maxlength="1" required>
+                        <input type="text" id="otp3" class="otp-input" maxlength="1" required>
+                        <input type="text" id="otp4" class="otp-input" maxlength="1" required>
+                        <input type="text" id="otp5" class="otp-input" maxlength="1" required>
+                        <input type="text" id="otp6" class="otp-input" maxlength="1" required>
+                    </div>
+                    <div class="otp-timer" id="otpTimer">OTP expires in: 10:00</div>
+                    <div class="otp-resend">
+                        <button type="button" class="resend-btn" id="resendBtn" disabled>Resend OTP (60s)</button>
+                    </div>
+                    <button type="button" class="btn btn-secondary" id="verifyOtpBtn" style="width: 100%; margin-top: 1rem;">
+                        <span class="btn-text">Verify OTP</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 3: Password & Profile -->
+            <div id="step3" class="hidden">
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Create a strong password" required class="form-input">
+                    <div class="input-feedback" id="passwordFeedback"></div>
+                    <div class="password-requirements">
+                        <small>Password must contain:</small>
+                        <ul style="margin: 0.5rem 0; padding-left: 1.5rem; color: var(--text-light);">
+                            <li>At least 6 characters</li>
+                            <li>At least one letter</li>
+                            <li>At least one number</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword" class="form-label">Confirm Password</label>
+                    <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Confirm your password" required class="form-input">
+                    <div class="input-feedback" id="confirmPasswordFeedback"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="image" class="form-label">Profile Image (Optional)</label>
+                    <input type="file" id="image" name="image" accept="image/*" class="form-input">
+                    <small style="color: var(--text-light);">Supported formats: JPG, PNG, GIF</small>
+                </div>
+
+                <button type="submit" class="btn" id="registerBtn" style="width: 100%; margin-top: 1.5rem;">
+                    <span class="btn-text">Create Account</span>
+                </button>
+            </div>
+        </form>
+
+        <!-- OTP Display for Development -->
+        <div id="otpDisplay" class="hidden" style="background: #f0f8ff; padding: 1rem; border-radius: var(--radius); margin: 1rem 0; border-left: 4px solid var(--primary);">
+            <h4 style="color: var(--primary); margin-bottom: 0.5rem;">OTP for Testing</h4>
+            <p style="margin: 0; font-family: monospace; font-size: 1.2rem; font-weight: bold; color: var(--text-primary);">
+                Your OTP is: <span id="displayOtp" style="color: var(--error);">_____</span>
+            </p>
+        </div>
+
+        {% if msg %}
+            {% if show_success %}
+            <div class="success-popup" id="successPopup">
+                ✅ {{ msg }}
+            </div>
+            {% else %}
+            <div class="error-popup" id="errorPopup">
+                ❌ {{ msg }}
+            </div>
+            {% endif %}
+        {% endif %}
+
+        <div id="message" style="margin: 1rem 0;"></div>
+
+        <p style="text-align: center; margin-top: 1.5rem; color: var(--text-secondary);">
+            Already have an account? <a href="/login" style="color: var(--primary); text-decoration: none; font-weight: 500;">Sign in here</a>
+        </p>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        let userData = {};
+        let timerInterval;
+        let resendTimerInterval;
+        let currentOtp = '';
+
+        // Real-time validation
+        document.getElementById('name').addEventListener('blur', validateName);
+        document.getElementById('mobile').addEventListener('blur', validateMobile);
+        document.getElementById('email').addEventListener('blur', validateEmail);
+        document.getElementById('password').addEventListener('input', validatePassword);
+        document.getElementById('confirmPassword').addEventListener('blur', validateConfirmPassword);
+
+        function validateName() {
+            const name = document.getElementById('name').value.trim();
+            const feedback = document.getElementById('nameFeedback');
+            
+            if (!name) {
+                feedback.textContent = 'Full name is required';
+                feedback.className = 'input-feedback error';
+                return false;
+            }
+            
+            if (name.length < 2) {
+                feedback.textContent = 'Name must be at least 2 characters';
+                feedback.className = 'input-feedback error';
+                return false;
+            }
+            
+            feedback.textContent = '✓ Valid name';
+            feedback.className = 'input-feedback success';
+            return true;
+        }
+
+        function validateMobile() {
+            const mobile = document.getElementById('mobile').value.trim();
+            const feedback = document.getElementById('mobileFeedback');
+            
+            if (!mobile) {
+                feedback.textContent = 'Mobile number is required';
+                feedback.className = 'input-feedback error';
+                return false;
+            }
+            
+            if (!/^\d{10,15}$/.test(mobile)) {
+                feedback.textContent = 'Please enter a valid mobile number (10-15 digits)';
+                feedback.className = 'input-feedback error';
+                return false;
+            }
+            
+            feedback.textContent = '✓ Valid mobile number';
+            feedback.className = 'input-feedback success';
+            return true;
+        }
+
+        function validateEmail() {
+            const email = document.getElementById('email').value.trim();
+            const feedback = document.getElementById('emailFeedback');
+            
+            if (!email) {
+                feedback.textContent = 'Email is required';
+                feedback.className = 'input-feedback error';
+                return false;
+            }
+            
+            if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) {
+                feedback.textContent = 'Please enter a valid email address';
+                feedback.className = 'input-feedback error';
+                return false;
+            }
+            
+            feedback.textContent = '✓ Valid email format';
+            feedback.className = 'input-feedback success';
+            return true;
+        }
+
+        function validatePassword() {
+            const password = document.getElementById('password').value;
+            const feedback = document.getElementById('passwordFeedback');
+            
+            if (password.length > 0 && password.length < 6) {
+                feedback.textContent = 'Password must be at least 6 characters';
+                feedback.className = 'input-feedback error';
+                return false;
+            }
+            
+            if (password.length >= 6) {
+                if (!/\d/.test(password) || !/[a-zA-Z]/.test(password)) {
+                    feedback.textContent = 'Password must contain letters and numbers';
+                    feedback.className = 'input-feedback error';
+                    return false;
+                }
+                feedback.textContent = '✓ Strong password';
+                feedback.className = 'input-feedback success';
+                return true;
+            }
+            
+            feedback.textContent = '';
+            feedback.className = 'input-feedback';
+            return false;
+        }
+
+        function validateConfirmPassword() {
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const feedback = document.getElementById('confirmPasswordFeedback');
+            
+            if (!confirmPassword) {
+                feedback.textContent = 'Please confirm your password';
+                feedback.className = 'input-feedback error';
+                return false;
+            }
+            
+            if (password !== confirmPassword) {
+                feedback.textContent = 'Passwords do not match';
+                feedback.className = 'input-feedback error';
+                return false;
+            }
+            
+            feedback.textContent = '✓ Passwords match';
+            feedback.className = 'input-feedback success';
+            return true;
+        }
+
+        document.getElementById('verifyEmailBtn').addEventListener('click', async () => {
+            if (!validateName() || !validateMobile() || !validateEmail()) {
+                showMessage('Please fix the errors above', 'error');
+                return;
+            }
+
+            userData.name = document.getElementById('name').value.trim();
+            userData.mobile = document.getElementById('mobile').value.trim();
+            userData.email = document.getElementById('email').value.trim();
+
+            const verifyBtn = document.getElementById('verifyEmailBtn');
+            const btnText = verifyBtn.querySelector('.btn-text');
+            
+            verifyBtn.disabled = true;
+            btnText.textContent = 'Sending OTP...';
+
+            try {
+                const formData = new FormData();
+                formData.append('email', userData.email);
+
+                const response = await fetch('/send_verification_otp', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    // Move to step 2
+                    currentStep = 2;
+                    document.getElementById('step1').classList.add('hidden');
+                    document.getElementById('step2').classList.remove('hidden');
+                    document.getElementById('verifyEmailText').textContent = userData.email;
+                    
+                    // Show OTP for development
+                    if (result.development_otp) {
+                        currentOtp = result.development_otp;
+                        document.getElementById('displayOtp').textContent = currentOtp;
+                        document.getElementById('otpDisplay').classList.remove('hidden');
+                    }
+                    
+                    startOTPTimer();
+                    startResendTimer();
+                    showMessage(result.message, 'success');
+                    document.getElementById('otp1').focus();
+                } else {
+                    showMessage(result.detail || 'Failed to send OTP', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('Network error. Please try again.', 'error');
+            } finally {
+                verifyBtn.disabled = false;
+                btnText.textContent = 'Verify Email';
+            }
+        });
+
+        document.getElementById('verifyOtpBtn').addEventListener('click', async () => {
+            const otp = Array.from(document.querySelectorAll('.otp-input')).map(input => input.value).join('');
+            
+            if (otp.length !== 6) {
+                showMessage('Please enter complete 6-digit OTP', 'error');
+                return;
+            }
+
+            const verifyBtn = document.getElementById('verifyOtpBtn');
+            const btnText = verifyBtn.querySelector('.btn-text');
+            
+            verifyBtn.disabled = true;
+            btnText.textContent = 'Verifying...';
+
+            try {
+                const formData = new FormData();
+                formData.append('email', userData.email);
+                formData.append('otp', otp);
+
+                const response = await fetch('/verify_email_otp', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    // Move to step 3
+                    currentStep = 3;
+                    document.getElementById('step2').classList.add('hidden');
+                    document.getElementById('step3').classList.remove('hidden');
+                    showMessage('Email verified successfully!', 'success');
+                } else {
+                    const error = await response.json();
+                    showMessage(error.detail || 'Invalid OTP', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('Network error. Please try again.', 'error');
+            } finally {
+                verifyBtn.disabled = false;
+                btnText.textContent = 'Verify OTP';
+            }
+        });
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (!validatePassword() || !validateConfirmPassword()) {
+                showMessage('Please fix the password errors', 'error');
+                return;
+            }
+
+            userData.password = document.getElementById('password').value;
+            const imageFile = document.getElementById('image').files[0];
+
+            const registerBtn = document.getElementById('registerBtn');
+            const btnText = registerBtn.querySelector('.btn-text');
+            
+            registerBtn.disabled = true;
+            btnText.textContent = 'Creating Account...';
+
+            try {
+                const formData = new FormData();
+                formData.append('name', userData.name);
+                formData.append('email', userData.email);
+                formData.append('mobile', userData.mobile);
+                formData.append('password', userData.password);
+                
+                if (imageFile) {
+                    formData.append('image', imageFile);
+                }
+
+                const response = await fetch('/register', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    showMessage('Account created successfully! Redirecting to login...', 'success');
+                    setTimeout(() => {
+                        window.location.href = '/login';
+                    }, 2000);
+                } else {
+                    // Handle HTML response with error message
+                    const text = await response.text();
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(text, 'text/html');
+                    const errorMsg = doc.querySelector('.error-popup') || doc.querySelector('[style*="color: var(--error)"]');
+                    showMessage(errorMsg ? errorMsg.textContent : 'Registration failed', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('Network error. Please try again.', 'error');
+            } finally {
+                registerBtn.disabled = false;
+                btnText.textContent = 'Create Account';
+            }
+        });
+
+        // OTP input handling
+        const otpInputs = document.querySelectorAll('.otp-input');
+        otpInputs.forEach((input, index) => {
+            input.addEventListener('input', (e) => {
+                if (e.target.value.length === 1 && index < otpInputs.length - 1) {
+                    otpInputs[index + 1].focus();
+                }
+            });
+            
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !e.target.value && index > 0) {
+                    otpInputs[index - 1].focus();
+                }
+            });
+        });
+
+        function startOTPTimer() {
+            let timeLeft = 600;
+            const timerElement = document.getElementById('otpTimer');
+            
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                const minutes = Math.floor(timeLeft / 60);
+                const seconds = timeLeft % 60;
+                timerElement.textContent = `OTP expires in: ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerElement.textContent = 'OTP expired';
+                    timerElement.style.color = 'var(--error)';
+                }
+            }, 1000);
+        }
+
+        function startResendTimer() {
+            let timeLeft = 60;
+            const resendBtn = document.getElementById('resendBtn');
+            
+            clearInterval(resendTimerInterval);
+            resendTimerInterval = setInterval(() => {
+                timeLeft--;
+                resendBtn.textContent = `Resend OTP (${timeLeft}s)`;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(resendTimerInterval);
+                    resendBtn.disabled = false;
+                    resendBtn.textContent = 'Resend OTP';
+                }
+            }, 1000);
+        }
+
+        document.getElementById('resendBtn').addEventListener('click', async () => {
+            const resendBtn = document.getElementById('resendBtn');
+            resendBtn.disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('email', userData.email);
+
+                const response = await fetch('/send_verification_otp', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    if (result.development_otp) {
+                        currentOtp = result.development_otp;
+                        document.getElementById('displayOtp').textContent = currentOtp;
+                    }
+                    
+                    showMessage('New OTP sent!', 'success');
+                    startOTPTimer();
+                    startResendTimer();
+                    
+                    // Clear previous OTP
+                    otpInputs.forEach(input => input.value = '');
+                    otpInputs[0].focus();
+                } else {
+                    const error = await response.json();
+                    showMessage(error.detail || 'Failed to resend OTP', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('Network error. Please try again.', 'error');
+            }
+        });
+
+        function showMessage(message, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = message;
+            messageDiv.className = type === 'success' ? 'success-popup' : 'error-popup';
+            messageDiv.style.position = 'static';
+            messageDiv.style.margin = '1rem 0';
+            
+            setTimeout(() => {
+                messageDiv.textContent = '';
+                messageDiv.className = '';
+            }, 5000);
+        }
+
+        // Auto-hide success popup from server
+        const successPopup = document.getElementById('successPopup');
+        if (successPopup) {
+            setTimeout(() => {
+                successPopup.style.display = 'none';
+            }, 5000);
+        }
+
+        const errorPopup = document.getElementById('errorPopup');
+        if (errorPopup) {
+            setTimeout(() => {
+                errorPopup.style.display = 'none';
+            }, 5000);
+        }
+    </script>
+
+    <style>
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-feedback {
+            margin-top: 0.25rem;
+            font-size: 0.8rem;
+            min-height: 1rem;
+        }
+
+        .input-feedback.error {
+            color: var(--error);
+        }
+
+        .input-feedback.success {
+            color: var(--success);
+        }
+
+        .password-requirements {
+            margin-top: 0.5rem;
+        }
+
+        .password-requirements small {
+            color: var(--text-light);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .otp-container {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            margin: 1rem 0;
+        }
+
+        .otp-input {
+            width: 50px !important;
+            height: 50px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .otp-timer {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin: 0.5rem 0;
+        }
+
+        .otp-resend {
+            text-align: center;
+            margin: 1rem 0;
+        }
+
+        .resend-btn {
+            background: none;
+            border: none;
+            color: var(--primary);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .resend-btn:disabled {
+            color: var(--text-light);
+            cursor: not-allowed;
+        }
+    </style>
+</body>
+</html>

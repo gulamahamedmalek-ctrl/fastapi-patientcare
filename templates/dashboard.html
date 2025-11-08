@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Management Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="dashboard">
+    <!-- Top Bar -->
+    <div class="user-info">
+      <div class="user-left">
+        <img id="profileImage" src="/static/default-profile.png" alt="Profile" class="profile-pic" onclick="redirectToProfile()">
+        <div>
+          <h2 style="margin: 0;">Welcome, <span id="userName">User</span></h2>
+          <p style="color: var(--text-secondary); margin: 0;" id="userEmail">Loading...</p>
+          <p style="color: var(--text-light); margin: 0; font-size: 0.8rem;">
+            Patient Count: <strong id="patientCount">0</strong>
+          </p>
+        </div>
+      </div>
+      <button class="btn btn-error" onclick="logout()">Logout</button>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-container">
+      <div class="stat-card">
+        <div class="stat-number" id="totalPatients">0</div>
+        <div class="stat-label">Total Patients</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="avgAge">0</div>
+        <div class="stat-label">Average Age</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="avgWeight">0</div>
+        <div class="stat-label">Avg Weight (kg)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="avgHeight">0</div>
+        <div class="stat-label">Avg Height (cm)</div>
+      </div>
+    </div>
+
+    <h2>Patient Management</h2>
+
+    <!-- Add Patient Form -->
+    <form id="addPatientForm" class="form-row">
+      <div class="form-group">
+        <input type="text" id="name" placeholder="Patient Name" required>
+      </div>
+      <div class="form-group">
+        <input type="number" id="age" placeholder="Age" required min="1" max="150">
+      </div>
+      <div class="form-group">
+        <input type="number" id="weight" placeholder="Weight (kg)" required min="1" max="500" step="0.1">
+      </div>
+      <div class="form-group">
+        <input type="number" id="height" placeholder="Height (cm)" required min="1" max="300" step="0.1">
+      </div>
+      <button type="submit" class="btn">
+        <span class="btn-text">Add Patient</span>
+      </button>
+    </form>
+
+    <!-- Controls Section -->
+    <div class="form-row" style="margin: 1.5rem 0; gap: 1rem;">
+      <!-- Sorting Controls -->
+      <div class="sort-controls" style="flex: 2;">
+        <div class="form-group" style="margin: 0;">
+          <label style="font-weight: 500; margin-bottom: 0.5rem;">Sort By:</label>
+          <select id="sortBy">
+            <option value="name">Name</option>
+            <option value="age">Age</option>
+            <option value="weight">Weight</option>
+            <option value="height">Height</option>
+          </select>
+        </div>
+        
+        <div class="form-group" style="margin: 0;">
+          <label style="font-weight: 500; margin-bottom: 0.5rem;">Order:</label>
+          <select id="sortOrder">
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
+        </div>
+        
+        <button class="btn btn-secondary" onclick="applySorting()" style="margin-top: 1.5rem;">
+          Apply Sorting
+        </button>
+      </div>
+
+      <!-- Export Button -->
+      <div class="form-group" style="flex: 1; display: flex; align-items: end;">
+        <button class="btn export-btn" onclick="exportToCSV()" style="width: 100%;">
+          📊 Export to CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- Patients Table -->
+    <div class="table-container">
+      <div class="table-header">
+        <h3>Patient Records</h3>
+        <div class="table-actions">
+          <button class="btn btn-secondary" onclick="refreshData()" title="Refresh Data">
+            🔄 Refresh
+          </button>
+        </div>
+      </div>
+      <table id="patientTable">
+        <thead>
+          <tr>
+            <th data-sort="name" onclick="sortTable('name')">Name</th>
+            <th data-sort="age" onclick="sortTable('age')">Age</th>
+            <th data-sort="weight" onclick="sortTable('weight')">Weight (kg)</th>
+            <th data-sort="height" onclick="sortTable('height')">Height (cm)</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="patientBody">
+          <tr>
+            <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-light);">
+              <div class="loading"></div>
+              Loading patients...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- No Data Message -->
+    <div id="noDataMessage" class="hidden" style="text-align: center; padding: 3rem; color: var(--text-light);">
+      <h3>No Patients Found</h3>
+      <p>Start by adding your first patient using the form above.</p>
+    </div>
+  </div>
+
+  <!-- Update Patient Modal -->
+  <div id="updateModal" class="modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal()">&times;</span>
+      <h2>Update Patient</h2>
+      <form id="updateForm">
+        <div class="form-group">
+          <input type="text" id="update_name" placeholder="Patient Name" required>
+        </div>
+        <div class="form-group">
+          <input type="number" id="update_age" placeholder="Age" required min="1" max="150">
+        </div>
+        <div class="form-group">
+          <input type="number" id="update_weight" placeholder="Weight (kg)" required min="1" max="500" step="0.1">
+        </div>
+        <div class="form-group">
+          <input type="number" id="update_height" placeholder="Height (cm)" required min="1" max="300" step="0.1">
+        </div>
+        <button type="submit" class="btn">
+          <span class="btn-text">Update Patient</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="changePasswordModal" class="modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal()">&times;</span>
+      <h2>Change Password</h2>
+      <form id="changePasswordForm">
+        <div class="form-group">
+          <input type="password" id="current_password" placeholder="Current Password" required>
+        </div>
+        <div class="form-group">
+          <input type="password" id="new_password" placeholder="New Password" required>
+        </div>
+        <div class="form-group">
+          <input type="password" id="confirm_password" placeholder="Confirm New Password" required>
+        </div>
+        <button type="submit" class="btn">
+          <span class="btn-text">Change Password</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Success/Error Notification Container -->
+  <div id="notificationContainer" style="position: fixed; top: 20px; right: 20px; z-index: 1002;"></div>
+
+  <script>
+  let currentUpdateId = null;
+  let currentSortBy = 'name';
+  let currentSortOrder = 'asc';
+  let allPatients = [];
+
+  // Get token from localStorage
+  function getAuthToken() {
+    return localStorage.getItem('access_token');
+  }
+
+  // Get user data from localStorage
+  function getUserData() {
+    const userData = localStorage.getItem('user_data');
+    return userData ? JSON.parse(userData) : null;
+  }
+
+  // Update user info in the UI
+  function updateUserInfo() {
+    const userData = getUserData();
+    if (userData) {
+      document.getElementById('userName').textContent = userData.name || 'User';
+      document.getElementById('userEmail').textContent = userData.email || 'Loading...';
+      
+      // Update profile image
+      const profileImage = document.getElementById('profileImage');
+      if (userData.image_path) {
+        profileImage.src = `/${userData.image_path}`;
+      } else {
+        profileImage.src = '/static/default-profile.png';
+      }
+    } else {
+      // If no user data in localStorage, try to get from server
+      fetchUserDataFromServer();
+    }
+  }
+
+  // Fetch user data from server if not in localStorage
+  async function fetchUserDataFromServer() {
+    const token = getAuthToken();
+    if (!token) return;
+
+    try {
+      const response = await fetch('/view', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.ok) {
+        // If we can access protected endpoint, user is authenticated
+        // We'll update the UI with basic info
+        const userData = getUserData();
+        if (userData) {
+          updateUserInfo();
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching user data:', error);
+    }
+  }
+
+  // Check if user is authenticated
+  function checkAuth() {
+    const token = getAuthToken();
+    const userData = getUserData();
+    
+    if (!token || !userData) {
+      window.location.href = '/login';
+      return false;
+    }
+    return true;
+  }
+
+  // Auth fetch with token
+  async function authFetch(url, options = {}) {
+    const token = getAuthToken();
+    if (!token) {
+      window.location.href = '/login';
+      return;
+    }
+
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      }
+    });
+
+    if (response.status === 401) {
+      showNotification("Session expired! Please login again.", "error");
+      localStorage.clear();
+      setTimeout(() => {
+        window.location.href = '/login';
+      }, 2000);
+      return;
+    }
+    
+    return response;
+  }
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    // Update user info first
+    updateUserInfo();
+    
+    // Check authentication
+    if (!checkAuth()) return;
+    
+    await loadPatients();
+    
+    // Add event listeners for sorting
+    document.getElementById('sortBy').addEventListener('change', (e) => {
+      currentSortBy = e.target.value;
+    });
+    
+    document.getElementById('sortOrder').addEventListener('change', (e) => {
+      currentSortOrder = e.target.value;
+    });
+
+    // Add form submission loading states
+    document.getElementById("addPatientForm").addEventListener("submit", handleAddPatient);
+    document.getElementById("updateForm").addEventListener("submit", handleUpdatePatient);
+    document.getElementById("changePasswordForm").addEventListener("submit", handleChangePassword);
+  });
+
+  function redirectToProfile() {
+    window.location.href = "/profile";
+  }
+
+  async function loadPatients() {
+    if (!checkAuth()) return;
+    
+    try {
+      const res = await authFetch(`/view?sort_by=${currentSortBy}&order=${currentSortOrder}`);
+      if (!res) return;
+      
+      if (res.ok) {
+        const patients = await res.json();
+        allPatients = patients;
+        updatePatientTable(patients);
+        updateStats(patients);
+      } else {
+        throw new Error("Failed to load patients");
+      }
+    } catch (error) {
+      console.error("Error loading patients:", error);
+      showNotification("Failed to load patients", "error");
+    }
+  }
+
+  function updatePatientTable(patients) {
+    const tableBody = document.getElementById("patientBody");
+    const noDataMessage = document.getElementById("noDataMessage");
+    
+    if (patients.length === 0) {
+      tableBody.innerHTML = '';
+      noDataMessage.classList.remove('hidden');
+      return;
+    }
+    
+    noDataMessage.classList.add('hidden');
+    tableBody.innerHTML = "";
+
+    patients.forEach(p => {
+      const row = `
+        <tr>
+          <td>${escapeHtml(p.name)}</td>
+          <td>${p.age}</td>
+          <td>${p.weight} kg</td>
+          <td>${p.height} cm</td>
+          <td>
+            <button class="btn btn-warning" onclick="openUpdateModal('${p._id}','${escapeHtml(p.name)}',${p.age},${p.weight},${p.height})">
+              ✏️ Update
+            </button>
+            <button class="btn btn-error" onclick="deletePatient('${p._id}')">
+              🗑️ Delete
+            </button>
+          </td>
+        </tr>`;
+      tableBody.innerHTML += row;
+    });
+  }
+
+  function updateStats(patients) {
+    if (patients.length === 0) {
+      document.getElementById('avgAge').textContent = '0';
+      document.getElementById('avgWeight').textContent = '0';
+      document.getElementById('avgHeight').textContent = '0';
+      document.getElementById('patientCount').textContent = '0';
+      document.getElementById('totalPatients').textContent = '0';
+      return;
+    }
+
+    const totalAge = patients.reduce((sum, p) => sum + p.age, 0);
+    const totalWeight = patients.reduce((sum, p) => sum + p.weight, 0);
+    const totalHeight = patients.reduce((sum, p) => sum + p.height, 0);
+
+    document.getElementById('avgAge').textContent = (totalAge / patients.length).toFixed(1);
+    document.getElementById('avgWeight').textContent = (totalWeight / patients.length).toFixed(1);
+    document.getElementById('avgHeight').textContent = (totalHeight / patients.length).toFixed(1);
+    document.getElementById('patientCount').textContent = patients.length;
+    document.getElementById('totalPatients').textContent = patients.length;
+  }
+
+  function sortTable(column) {
+    currentSortBy = column;
+    currentSortOrder = currentSortOrder === 'asc' ? 'desc' : 'asc';
+    
+    // Update UI
+    document.querySelectorAll('th').forEach(th => th.classList.remove('sort-asc', 'sort-desc'));
+    const currentTh = document.querySelector(`th[data-sort="${column}"]`);
+    currentTh.classList.add(currentSortOrder === 'asc' ? 'sort-asc' : 'sort-desc');
+    
+    loadPatients();
+  }
+
+  function applySorting() {
+    loadPatients();
+    showNotification(`Sorted by ${currentSortBy} (${currentSortOrder})`, 'success');
+  }
+
+  async function handleAddPatient(e) {
+    e.preventDefault();
+    if (!checkAuth()) return;
+    
+    const btn = e.target.querySelector('.btn');
+    const btnText = btn.querySelector('.btn-text');
+    
+    const patient = {
+      name: document.getElementById("name").value.trim(),
+      age: parseInt(document.getElementById("age").value),
+      weight: parseFloat(document.getElementById("weight").value),
+      height: parseFloat(document.getElementById("height").value)
+    };
+    
+    // Validation
+    if (!patient.name || patient.age < 1 || patient.weight < 1 || patient.height < 1) {
+      showNotification("Please fill all fields with valid values", "error");
+      return;
+    }
+
+    // Show loading state
+    btn.disabled = true;
+    btnText.textContent = 'Adding...';
+    
+    try {
+      const response = await authFetch("/add_patient", { 
+        method: "POST", 
+        body: JSON.stringify(patient)
+      });
+      
+      if (response && response.ok) {
+        e.target.reset();
+        await loadPatients();
+        showNotification("Patient added successfully!", "success");
+      } else {
+        throw new Error("Failed to add patient");
+      }
+    } catch (error) {
+      console.error("Error adding patient:", error);
+      showNotification("Failed to add patient", "error");
+    } finally {
+      btn.disabled = false;
+      btnText.textContent = 'Add Patient';
+    }
+  }
+
+  async function deletePatient(id) {
+    if (!checkAuth()) return;
+    if (!confirm("Are you sure you want to delete this patient?")) return;
+    
+    try {
+      await authFetch(`/delete_patient/${id}`, { method: "DELETE" });
+      await loadPatients();
+      showNotification("Patient deleted successfully!", "success");
+    } catch (error) {
+      console.error("Error deleting patient:", error);
+      showNotification("Failed to delete patient", "error");
+    }
+  }
+
+  function openUpdateModal(id, name, age, weight, height) {
+    currentUpdateId = id;
+    document.getElementById("update_name").value = name;
+    document.getElementById("update_age").value = age;
+    document.getElementById("update_weight").value = weight;
+    document.getElementById("update_height").value = height;
+    document.getElementById("updateModal").style.display = "flex";
+  }
+
+  async function handleUpdatePatient(e) {
+    e.preventDefault();
+    if (!checkAuth()) return;
+    
+    const btn = e.target.querySelector('.btn');
+    const btnText = btn.querySelector('.btn-text');
+    
+    const updated = {
+      name: document.getElementById("update_name").value.trim(),
+      age: parseInt(document.getElementById("update_age").value),
+      weight: parseFloat(document.getElementById("update_weight").value),
+      height: parseFloat(document.getElementById("update_height").value)
+    };
+
+    // Validation
+    if (!updated.name || updated.age < 1 || updated.weight < 1 || updated.height < 1) {
+      showNotification("Please fill all fields with valid values", "error");
+      return;
+    }
+
+    btn.disabled = true;
+    btnText.textContent = 'Updating...';
+
+    try {
+      await authFetch(`/update_patient/${currentUpdateId}`, {
+        method: "PUT",
+        body: JSON.stringify(updated)
+      });
+      
+      closeModal();
+      await loadPatients();
+      showNotification("Patient updated successfully!", "success");
+    } catch (error) {
+      console.error("Error updating patient:", error);
+      showNotification("Failed to update patient", "error");
+    } finally {
+      btn.disabled = false;
+      btnText.textContent = 'Update Patient';
+    }
+  }
+
+  async function handleChangePassword(e) {
+    e.preventDefault();
+    if (!checkAuth()) return;
+    
+    const btn = e.target.querySelector('.btn');
+    const btnText = btn.querySelector('.btn-text');
+    
+    if (document.getElementById('new_password').value !== document.getElementById('confirm_password').value) {
+      showNotification("New passwords don't match!", "error");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('current_password', document.getElementById('current_password').value);
+    formData.append('new_password', document.getElementById('new_password').value);
+
+    btn.disabled = true;
+    btnText.textContent = 'Changing...';
+
+    try {
+      const token = getAuthToken();
+      const response = await fetch('/change_password', {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.ok) {
+        showNotification('Password changed successfully!', 'success');
+        closeModal();
+        document.getElementById('changePasswordForm').reset();
+      } else {
+        const error = await response.json();
+        throw new Error(error.detail || 'Failed to change password');
+      }
+    } catch (error) {
+      console.error("Error changing password:", error);
+      showNotification(error.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btnText.textContent = 'Change Password';
+    }
+  }
+
+  async function exportToCSV() {
+    if (!checkAuth()) return;
+    if (allPatients.length === 0) {
+      showNotification("No data to export", "warning");
+      return;
+    }
+
+    try {
+      const token = getAuthToken();
+      const response = await fetch('/export_patients', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        
+        // Get filename from Content-Disposition header or generate one
+        const contentDisposition = response.headers.get('Content-Disposition');
+        let filename = `patients_${new Date().toISOString().split('T')[0]}.csv`;
+        if (contentDisposition) {
+          const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+          if (filenameMatch) {
+            filename = filenameMatch[1];
+          }
+        }
+        
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        
+        showNotification('Data exported successfully!', 'success');
+      } else {
+        throw new Error('Export failed');
+      }
+    } catch (error) {
+      console.error('Export error:', error);
+      showNotification('Failed to export data', 'error');
+    }
+  }
+
+  function refreshData() {
+    loadPatients();
+    showNotification("Data refreshed", "success");
+  }
+
+  function closeModal() {
+    document.querySelectorAll('.modal').forEach(modal => {
+      modal.style.display = 'none';
+    });
+  }
+
+  function logout() {
+    if (confirm("Are you sure you want to logout?")) {
+      localStorage.clear();
+      window.location.href = '/login?logout=true';
+    }
+  }
+
+  function showNotification(message, type) {
+    const container = document.getElementById('notificationContainer');
+    const notification = document.createElement('div');
+    notification.className = type === 'success' ? 'success-popup' : 'error-popup';
+    notification.textContent = message;
+    notification.style.animation = 'slideInRight 0.3s ease';
+    
+    container.appendChild(notification);
+    
+    setTimeout(() => {
+      notification.style.animation = 'slideInRight 0.3s ease reverse';
+      setTimeout(() => {
+        notification.remove();
+      }, 300);
+    }, 4000);
+  }
+
+  function escapeHtml(unsafe) {
+    return unsafe
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  // Close modal when clicking outside
+  window.onclick = function(event) {
+    if (event.target.classList.contains('modal')) {
+      closeModal();
+    }
+  }
+
+  // Add keyboard shortcuts
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      closeModal();
+    }
+    if (e.ctrlKey && e.key === 'r') {
+      e.preventDefault();
+      refreshData();
+    }
+  });
+
+  // Prevent back button after logout
+  window.addEventListener('pageshow', function(event) {
+    if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+      checkAuth();
+    }
+  });
+  </script>
+</body>
+</html>

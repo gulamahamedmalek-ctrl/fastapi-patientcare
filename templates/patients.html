@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patients - PatientCare</title>
+    <style>
+        body{font-family:Arial,sans-serif;background:#f0f2f5;margin:0;padding:20px}
+        .container{max-width:1200px;margin:auto;background:#fff;padding:20px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+        table{width:100%;border-collapse:collapse;margin-top:20px}
+        th,td{padding:10px;border:1px solid #ddd;text-align:left}
+        th{background:#007bff;color:#fff;cursor:pointer}
+        .pagination{display:flex;gap:5px;justify-content:center;margin-top:15px}
+        .pagination button{padding:5px 10px;background:#007bff;color:#fff;border:none;border-radius:5px;cursor:pointer}
+        .pagination button:disabled{background:#aaa}
+        input,select{margin:5px 0;padding:8px}
+        #add-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:20px}
+        button{background:#007bff;color:#fff;padding:6px 12px;border:none;border-radius:5px;cursor:pointer;transition:.3s}
+        button:hover{background:#0056b3}
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Patients</h1>
+    <input type="text" id="search" placeholder="Search..." onkeyup="load(1)">
+    <select id="sort_by" onchange="load(1)"><option value="name">Name</option><option value="age">Age</option><option value="weight">Weight</option><option value="height">Height</option></select>
+    <select id="order" onchange="load(1)"><option value="asc">Asc</option><option value="desc">Desc</option></select>
+
+    <div id="add-form">
+        <input type="text" id="name" placeholder="Name" required>
+        <input type="number" id="age" placeholder="Age" required>
+        <input type="number" id="weight" placeholder="Weight" required>
+        <input type="number" id="height" placeholder="Height" required>
+        <input type="text" id="phone" placeholder="Phone">
+        <input type="email" id="email" placeholder="Email">
+        <input type="text" id="address" placeholder="Address">
+        <input type="text" id="emergency_contact" placeholder="Emergency">
+        <input type="text" id="blood_type" placeholder="Blood Type">
+        <button type="button" onclick="add()">Add Patient</button>
+    </div>
+
+    <table>
+        <thead><tr><th>Name</th><th>Age</th><th>Weight</th><th>Height</th><th>Phone</th><th>Email</th><th>Actions</th></tr></thead>
+        <tbody id="table"></tbody>
+    </table>
+    <div class="pagination" id="pages"></div>
+</div>
+<script>
+    let page = 1;
+    function load(p=1){
+        page = p;
+        const s = document.getElementById('search').value;
+        const sb = document.getElementById('sort_by').value;
+        const o = document.getElementById('order').value;
+        fetch(`/api/patients?search=${s}&sort_by=${sb}&order=${o}&page=${p}&page_size=10`)
+            .then(r=>r.json()).then(d=>{
+                const tb = document.getElementById('table'); tb.innerHTML='';
+                d.patients.forEach(p=>{
+                    tb.innerHTML+=`<tr>
+                        <td>${p.name}</td><td>${p.age}</td><td>${p.weight}</td><td>${p.height}</td>
+                        <td>${p.phone}</td><td>${p.email}</td>
+                        <td><button onclick="edit('${p._id}')">Edit</button>
+                            <button onclick="del('${p._id}')">Del</button></td>
+                    </tr>`;
+                });
+                const pg = document.getElementById('pages'); pg.innerHTML='';
+                for(let i=1;i<=d.pagination.pages;i++){
+                    const b=document.createElement('button');
+                    b.textContent=i; b.disabled=(i===page);
+                    b.onclick=()=>load(i); pg.appendChild(b);
+                }
+            });
+    }
+    function add(){
+        const data = {
+            name:document.getElementById('name').value,
+            age:+document.getElementById('age').value,
+            weight:+document.getElementById('weight').value,
+            height:+document.getElementById('height').value,
+            phone:document.getElementById('phone').value,
+            email:document.getElementById('email').value,
+            address:document.getElementById('address').value,
+            emergency_contact:document.getElementById('emergency_contact').value,
+            blood_type:document.getElementById('blood_type').value
+        };
+        fetch('/api/patients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+            .then(()=>load());
+    }
+    function edit(id){ /* simple prompt based edit */ 
+        const n=prompt('New name:'); if(n) fetch(`/api/patients/${id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n})}).then(()=>load());
+    }
+    function del(id){ if(confirm('Delete?')) fetch(`/api/patients/${id}`,{method:'DELETE'}).then(()=>load()); }
+    load();
+</script>
+</body>
+</html>
